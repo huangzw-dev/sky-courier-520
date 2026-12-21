@@ -30,3 +30,11 @@ runs dry, grab golden stars for fuel, and bring the love letter home — 520.
 
 See `screenshots/` — capture the menu orbit, mid-course ring threading with
 HUD, and the S-rank delivery screen from a real run before submitting.
+
+## Competition
+
+Entry for [Make the best flight game](https://make.fun/bounty/best-flight-game-20261220-1200) on make.fun.
+
+[![make.fun](https://make.fun/badge/best-flight-game-20261220-1200.svg)](https://make.fun/bounty/best-flight-game-20261220-1200)
+[![rank](https://make.fun/badge/best-flight-game-20261220-1200/huangzw-dev/sky-courier-520/rank.svg)](https://make.fun/bounty/best-flight-game-20261220-1200)
+[![reward](https://make.fun/badge/best-flight-game-20261220-1200/huangzw-dev/sky-courier-520/reward.svg)](https://make.fun/bounty/best-flight-game-20261220-1200)
