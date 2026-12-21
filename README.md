@@ -1,16 +1,32 @@
-# make.fun「Make the best flight game」参赛备稿
+# Sky Courier 520 3D — Low-Poly Love-Letter Flight
 
-- 赛事：https://make.fun/bounty/best-flight-game-20261220-1200
-- 奖金池：$100，50 个获奖名额，报名费 $0（2026-12-21 00:49–00:59 查看时确认）
-- 截止：2026-12-21 20:00（Asia/Shanghai）
-- 要求：Node.js 22.18+，浏览器可打开的飞行游戏单文件 index.html（可带素材）；按可玩性、完成度与创意评审
-- 状态：作品已备好（本目录 index.html，单文件、无外部素材），**尚未提交**，等用户点头
-- 提交前待确认：make.fun 账号/钱包绑定方式、提交入口的具体形式（上传文件还是贴代码）
+A true-3D flight game in one self-contained `index.html` (no CDN, no assets,
+plays offline). Fly a little red courier plane in chase view over a low-poly
+village, lake, patchwork fields, pine trees, drifting clouds and snow-capped
+mountains. Thread **10 glowing rings** on a delivery course before the fuel
+runs dry, grab golden stars for fuel, and bring the love letter home — 520.
 
-## 作品：Sky Courier 520
-纸飞机信使送情书：鼠标/触摸/WASD 飞行，点击/空格射击，Shift 冲刺撞碎障碍，P 暂停，M 静音。
-敌人三种：鸟（正弦飞行）、雷暴云（3 血、带血条）、风筝（大幅摆动）；星星弧线收集、擦边奖励、连击倍率、等级加速、3 颗心、本地最高分、合成音效、粒子与震屏。
+## Play
 
-[![make.fun · best-flight-game-20261220-1200](https://make.fun/badge/best-flight-game-20261220-1200.svg)](https://make.fun/bounty/best-flight-game-20261220-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261220-1200) [![rank](https://make.fun/badge/best-flight-game-20261220-1200/huangzw-dev/sky-courier-520/rank.svg)](https://make.fun/bounty/best-flight-game-20261220-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261220-1200) [![reward](https://make.fun/badge/best-flight-game-20261220-1200/huangzw-dev/sky-courier-520/reward.svg)](https://make.fun/bounty/best-flight-game-20261220-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261220-1200)
+- Open `index.html` in a desktop browser, or run `node main.ts` (Node 22+)
+  and visit <http://localhost:5200>.
+- **←/→ or A/D** bank and turn · **↑/↓** climb / dive · **W/S** throttle ·
+  **Shift** boost · mouse/touch drag steers · **P** pause · **R** restart.
 
-Entry for [make.fun](https://make.fun/bounty/best-flight-game-20261220-1200).
+## What's inside
+
+- Real 3D world geometry projected through a chase camera with depth sorting:
+  90 houses with prism roofs, 260 pines, a lake with shoreline, fields,
+  runway, clouds and a mountain ring.
+- Full flight HUD: speed (km/h), altitude (m), heading, compass tape,
+  minimap with course and plane arrow, fuel gauge, ring counter and timer.
+- Mission structure: 10-ring course (next ring pulses gold with a marker),
+  fuel management with star pickups, runway landing, crash handling, and an
+  S/A/B/C delivery rating with best result saved in `localStorage`.
+- Menu scenic orbit, pause, restart, touch throttle buttons, speed lines on
+  boost, and a letter strapped behind the canopy.
+
+## Screenshots
+
+See `screenshots/` — capture the menu orbit, mid-course ring threading with
+HUD, and the S-rank delivery screen from a real run before submitting.
