@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Sky Courier 520 — a tiny flight game</title>
+<title>Sky Courier 520 — Paper-Plane Love Letter: Dodge, Dash & Graze Through Storms</title>
+<meta name="description" content="Fly a paper plane, deliver the love letter 520 metres through birds, storm clouds and kites. Dodge, dash, graze and combo your way to her door.">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:#0b1e3a;font-family:ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff}
@@ -51,15 +52,16 @@ const sfx={
 };
 
 // ---- state ----
-let state='title'; // title | play | pause | over
-let t=0,score=0,best=+(localStorage.getItem('sky520best')||0),combo=1,comboT=0,level=1,shake=0,flash=0;
+let state='title'; // title | play | pause | over | delivered
+let t=0,score=0,best=+(localStorage.getItem('sky520best')||0),bestCombo=+(localStorage.getItem('sky520bestcombo')||1),combo=1,comboT=0,level=1,shake=0,flash=0;
+let distance=0;const GOAL=520;let bannerT=0,maxCombo=1,grazes=0,kills=0,starsGot=0,rating='';
 let plane,enemies,bullets,stars,parts,floaters,clouds,spawnT,starT,cloudT,keys={},pointer={x:W*0.28,y:H*0.5,down:false,active:false};
 
 function reset(){
   plane={x:W*0.28,y:H*0.5,vx:0,vy:0,r:17,hp:3,inv:0,fire:0,dash:0,dashCd:0,tilt:0,trail:[]};
   enemies=[];bullets=[];stars=[];parts=[];floaters=[];
-  clouds=Array.from({length:14},()=>({x:rand(0,W),y:rand(20,H-40),s:rand(.5,1.6),v:rand(18,55)}));
-  spawnT=0.6;starT=1.2;cloudT=0;score=0;combo=1;comboT=0;level=1;shake=0;flash=0;
+  clouds=Array.from({length:22},(_,i)=>{const layer=i%3;return{x:rand(0,W),y:layer===2?rand(H-90,H+10):rand(10,H-60),s:[.45,.85,1.7][layer]*rand(.8,1.25),v:[16,42,130][layer]*rand(.8,1.2),layer};});
+  spawnT=0.6;starT=1.2;cloudT=0;score=0;combo=1;comboT=0;level=1;shake=0;flash=0;distance=0;bannerT=3.6;maxCombo=1;grazes=0;kills=0;starsGot=0;rating='';
 }
 reset();
 
@@ -71,25 +73,25 @@ function burst(x,y,n,color,sp=190){
 function addScore(n,x,y,label){
   const got=Math.round(n*combo);score+=got;
   if(x!==undefined)floater(x,y,(label||('+'+got)),'#ffe27a',label?22:18);
-  combo=Math.min(8,combo+0.25);comboT=2.4;
+  combo=Math.min(8,combo+0.25);comboT=2.4;maxCombo=Math.max(maxCombo,combo);
 }
 
 // ---- input ----
 function toGame(e){const r=cvs.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};}
 cvs.addEventListener('pointermove',e=>{const p=toGame(e);pointer.x=p.x;pointer.y=p.y;pointer.active=true;});
 cvs.addEventListener('pointerdown',e=>{const p=toGame(e);pointer.x=p.x;pointer.y=p.y;pointer.down=true;pointer.active=true;cvs.setPointerCapture(e.pointerId);
-  if(state==='title'||state==='over')start();
+  if(state==='title'||state==='over'||state==='delivered')start();
   else if(state==='pause')state='play';});
 addEventListener('pointerup',()=>pointer.down=false);
 addEventListener('keydown',e=>{
   keys[e.key.toLowerCase()]=true;
-  if(e.key===' '){e.preventDefault();if(state==='title'||state==='over')start();}
+  if(e.key===' '){e.preventDefault();if(state==='title'||state==='over'||state==='delivered')start();}
   if(e.key.toLowerCase()==='p'){if(state==='play')state='pause';else if(state==='pause')state='play';}
   if(e.key.toLowerCase()==='m')muted=!muted;
-  if(e.key==='Enter'&&(state==='title'||state==='over'))start();
+  if(e.key==='Enter'&&(state==='title'||state==='over'||state==='delivered'))start();
 });
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-function start(){reset();state='play';sfx.level();floater(W/2,120,'DELIVER THE LETTERS!','#fff',26);}
+function start(){reset();state='play';sfx.level();}
 
 // ---- spawning ----
 function spawnEnemy(){
@@ -109,7 +111,8 @@ function spawnStar(){
 // ---- update ----
 function update(dt){
   t+=dt;
-  clouds.forEach(cl=>{cl.x-=cl.v*dt*(state==='play'?1.6:0.6);if(cl.x<-140){cl.x=W+80;cl.y=rand(20,H-40);}});
+  clouds.forEach(cl=>{cl.x-=cl.v*dt*(state==='play'?1.7:0.6);if(cl.x<-220){cl.x=W+160;cl.y=cl.layer===2?rand(H-90,H+10):rand(10,H-60);}});
+  if(bannerT>0)bannerT-=dt;
   parts=parts.filter(p=>{p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=240*dt;return p.life>0;});
   floaters=floaters.filter(f=>{f.life-=dt*0.8;f.y-=42*dt;return f.life>0;});
   if(shake>0)shake=Math.max(0,shake-dt*26);
@@ -170,7 +173,7 @@ function update(dt){
   // stars
   stars=stars.filter(s=>{
     s.x-=215*dt;s.ph+=dt*4;
-    if(dist2(s,plane)<(s.r+plane.r+6)**2){addScore(50,s.x,s.y-16);sfx.star();burst(s.x,s.y,10,'#ffd94d',150);return false;}
+    if(dist2(s,plane)<(s.r+plane.r+6)**2){starsGot++;addScore(50,s.x,s.y-16);sfx.star();burst(s.x,s.y,10,'#ffd94d',150);return false;}
     return s.x>-40;
   });
 
@@ -187,7 +190,7 @@ function update(dt){
         bullets.splice(i,1);en.hp--;
         burst(en.x,en.y,8,en.kind==='storm'?'#aebfff':'#ffb3c7',170);
         if(en.hp<=0){
-          addScore(en.kind==='storm'?150:100,en.x,en.y-24);
+          kills++;addScore(en.kind==='storm'?150:100,en.x,en.y-24);
           burst(en.x,en.y,en.kind==='storm'?34:22,en.kind==='storm'?'#8fb7ff':'#ff8fab',260);
           sfx.boom();shake=Math.min(9,shake+4);
           return false;
@@ -198,7 +201,7 @@ function update(dt){
     // near miss bonus (once per enemy)
     const d=Math.sqrt(dist2(en,plane));
     if(!en.near&&d<en.r+plane.r+30&&d>=en.r+plane.r-2&&en.x<plane.x){
-      en.near=true;addScore(30,plane.x,plane.y-34,'NEAR MISS +'+Math.round(30*combo));sfx.near();
+      en.near=true;grazes++;addScore(30,plane.x,plane.y-34,'NEAR MISS +'+Math.round(30*combo));sfx.near();
     }
     // crash
     if(plane.inv<=0&&plane.dash<=0&&d<en.r+plane.r-4){
@@ -209,17 +212,34 @@ function update(dt){
       return false;
     }
     if(plane.dash>0&&d<en.r+plane.r+8){ // dashing through pops it
-      addScore(80,en.x,en.y-22,'DASH!');burst(en.x,en.y,20,'#bfe9ff',240);sfx.boom();return false;
+      kills++;addScore(80,en.x,en.y-22,'DASH!');burst(en.x,en.y,20,'#bfe9ff',240);sfx.boom();return false;
     }
     return en.x>-70;
   });
 
   score+=dt*10; // survival trickle
+  distance+=dt*(7.5+level*0.7+(plane.dash>0?16:0));
+  if(distance>=GOAL){distance=GOAL;deliver();}
 }
-function gameOver(){
-  state='over';sfx.boom();burst(plane.x,plane.y,60,'#ffd94d',360);
+function calcRating(delivered){
+  const pct=distance/GOAL;
+  if(delivered&&plane.hp>=3&&maxCombo>=3)return'S';
+  if(delivered&&(plane.hp>=2||score>=1800))return'A';
+  if(delivered||pct>=0.75)return'B';
+  return'C';
+}
+function saveBest(){
   score=Math.floor(score);
   if(score>best){best=score;localStorage.setItem('sky520best',best);}
+  if(maxCombo>bestCombo){bestCombo=maxCombo;localStorage.setItem('sky520bestcombo',bestCombo);}
+}
+function gameOver(){
+  state='over';rating=calcRating(false);sfx.boom();burst(plane.x,plane.y,60,'#ffd94d',360);saveBest();
+}
+function deliver(){
+  state='delivered';rating=calcRating(true);score+=500+plane.hp*200;sfx.level();
+  for(let i=0;i<5;i++)burst(plane.x+rand(-60,120),plane.y+rand(-80,80),26,['#ff8fab','#ffd94d','#9be7ff'][i%3],300);
+  saveBest();
 }
 
 // ---- drawing ----
@@ -239,16 +259,27 @@ function sky(){
   ctx.restore();
   ctx.fillStyle='#fff0a6';ctx.beginPath();ctx.arc(sx,sy,40,0,7);ctx.fill();
   ctx.fillStyle='#ffd94d';ctx.beginPath();ctx.arc(sx,sy,32,0,7);ctx.fill();
-  // distant hills (parallax)
-  hill(H-64,26,'rgba(64,145,108,.55)',t*14);
-  hill(H-34,20,'rgba(38,110,76,.75)',t*30);
-  // clouds
-  clouds.forEach(cl=>cloud(cl.x,cl.y,cl.s,'rgba(255,255,255,.88)'));
+  // 2.5D parallax: far mountains -> hills -> cloud layers (back to front)
+  mountains(H-96,86,'rgba(90,110,170,.45)',t*7);
+  mountains(H-72,58,'rgba(70,130,140,.50)',t*15);
+  hill(H-64,26,'rgba(64,145,108,.55)',t*26);
+  hill(H-34,20,'rgba(38,110,76,.78)',t*52);
+  clouds.filter(c=>c.layer===0).forEach(cl=>cloud(cl.x,cl.y,cl.s,'rgba(255,255,255,.55)'));
+  clouds.filter(c=>c.layer===1).forEach(cl=>cloud(cl.x,cl.y,cl.s,'rgba(255,255,255,.88)'));
 }
 function hill(base,amp,color,off){
   ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,H);
   for(let x=0;x<=W;x+=24)ctx.lineTo(x,base+Math.sin((x+off)*0.008)*amp+Math.sin((x+off)*0.021)*amp*0.4);
   ctx.lineTo(W,H);ctx.closePath();ctx.fill();
+}
+function mountains(base,amp,color,off){
+  ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,H);
+  for(let x=0;x<=W;x+=16){const n=Math.abs(Math.sin((x+off)*0.006)+Math.sin((x+off)*0.017)*0.6)/1.6;
+    ctx.lineTo(x,base-n*amp);}
+  ctx.lineTo(W,H);ctx.closePath();ctx.fill();
+  // snow-ish caps sparkle
+  ctx.fillStyle='rgba(255,255,255,.35)';
+  for(let x=40;x<W;x+=160){const xx=x-((off*1.0)%160);ctx.beginPath();ctx.arc(xx,base-amp*0.72,3,0,7);ctx.fill();}
 }
 function cloud(x,y,s,color){
   ctx.fillStyle=color;ctx.beginPath();
@@ -256,13 +287,18 @@ function cloud(x,y,s,color){
   ctx.ellipse(x+32*s,y+6*s,32*s,15*s,0,0,7);ctx.ellipse(x+2*s,y-13*s,30*s,16*s,0,0,7);ctx.fill();
 }
 function drawPlane(){
-  if(state==='over')return;
+  if(state==='over')return; // delivered: plane stays, celebrating
   // trail ribbon
   plane.trail.forEach((p,i)=>{ctx.globalAlpha=p.life*0.5;ctx.fillStyle='#fff';
     ctx.beginPath();ctx.arc(p.x,p.y,3+i*0.12,0,7);ctx.fill();});
   ctx.globalAlpha=1;
   if(plane.inv>0&&Math.floor(t*14)%2===0)ctx.globalAlpha=0.35;
+  // soft shadow far below -> height/depth cue
+  const shScale=clamp(1.15-plane.y/H*0.55,0.45,1.1);
+  ctx.save();ctx.globalAlpha=0.20*shScale;ctx.fillStyle='#0a2a4a';
+  ctx.beginPath();ctx.ellipse(plane.x+16,H-26,44*shScale,9*shScale,0,0,7);ctx.fill();ctx.restore();
   ctx.save();ctx.translate(plane.x,plane.y);ctx.rotate(plane.tilt);
+  ctx.scale(1,1-Math.abs(plane.tilt)*0.45); // banking: wings foreshorten in a turn
   // scarf
   ctx.strokeStyle='#ff5d73';ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();
   ctx.moveTo(-6,-8);
@@ -333,6 +369,16 @@ function hud(){
     ctx.fillText('COMBO ×'+combo.toFixed(2).replace(/0+$/,'').replace(/\.$/,''),W/2,48);
     ctx.fillStyle='rgba(255,255,255,.35)';rr(W/2-70,58,140,7,4);ctx.fill();
     ctx.fillStyle='#ffd94d';rr(W/2-70,58,140*clamp(comboT/2.4,0,1),7,4);ctx.fill();}
+  // journey progress: paper plane -> her door (520 m)
+  const pct=clamp(distance/GOAL,0,1),bx=W/2-210,bw=420;
+  ctx.fillStyle='rgba(8,28,54,.42)';rr(bx-14,H-58,bw+28,44,14);ctx.fill();
+  ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='800 13px system-ui';
+  ctx.fillText('💌 '+Math.floor(distance)+' / '+GOAL+' m to her door',W/2,H-40);
+  ctx.fillStyle='rgba(255,255,255,.30)';rr(bx,H-34,bw,9,5);ctx.fill();
+  const pg=ctx.createLinearGradient(bx,0,bx+bw,0);pg.addColorStop(0,'#ffd94d');pg.addColorStop(1,'#ff5d73');
+  ctx.fillStyle=pg;if(pct>0){rr(bx,H-34,Math.max(9,bw*pct),9,5);ctx.fill();}
+  ctx.font='16px sans-serif';ctx.fillText('✈️',bx+bw*pct,H-38);
+  ctx.fillText('🏠',bx+bw+2,H-38);
   // dash meter
   ctx.textAlign='left';ctx.font='700 12px system-ui';ctx.fillStyle='rgba(255,255,255,.9)';
   ctx.fillText('DASH',22,H-34);
@@ -361,6 +407,10 @@ function draw(){
     ctx.beginPath();ctx.ellipse(b.x,b.y,10,4,0,0,7);ctx.fill();ctx.shadowBlur=0;});
   enemies.forEach(drawEnemy);
   drawPlane();
+  // foreground parallax clouds sweep past (depth cue)
+  clouds.filter(c=>c.layer===2).forEach(cl=>cloud(cl.x,cl.y,cl.s,'rgba(255,255,255,.34)'));
+  if(state==='play'&&plane.dash>0){ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=3;ctx.lineCap='round';
+    for(let i=0;i<9;i++){const y=rand(30,H-30),x=rand(0,W);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+rand(50,130),y);ctx.stroke();}}
   parts.forEach(p=>{ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;
     ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();});
   ctx.globalAlpha=1;
@@ -371,21 +421,34 @@ function draw(){
   ctx.restore();
   if(flash>0){ctx.fillStyle='rgba(255,90,90,'+(flash*0.5)+')';ctx.fillRect(0,0,W,H);}
   if(state==='play'||state==='pause')hud();
+  if(state==='play'&&bannerT>0){
+    const a=clamp(Math.min(bannerT,3.6-bannerT+0.4),0,1);
+    ctx.save();ctx.globalAlpha=a;ctx.textAlign='center';
+    ctx.fillStyle='rgba(8,28,54,.55)';rr(W/2-330,86,660,74,18);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='900 27px system-ui';
+    ctx.fillText('💌 Deliver the love letter — 520 m to her door!',W/2,118);
+    ctx.font='700 16px system-ui';ctx.fillStyle='#bfe9ff';
+    ctx.fillText('Dodge birds · storms · kites — graze & dash to build your combo',W/2,144);
+    ctx.restore();
+  }
   if(state==='title'){
     // idle plane bobbing behind panel
     panel('✈️ Sky Courier 520',
-      ['Deliver the love letters. Dodge birds, storms & kites.',
-       'Grab ⭐ arcs · near misses & combos multiply your score.',
-       'Mouse / touch / WASD to fly · click / Space to shoot',
-       'Shift = dash (smashes through!) · P pause · M mute',
-       'Best score: '+best],
+      ['Paper-Plane Love Letter: Dodge, Dash & Graze Through Storms',
+       'Fly 520 m to her door. Dodge birds, storms & kites.',
+       'Grab ⭐ arcs · grazes & combos multiply your score.',
+       'Mouse / touch / WASD · click / Space shoot · Shift dash',
+       'Best: '+best+' · Best combo ×'+(+bestCombo).toFixed(2).replace(/0+$/,'').replace(/\.$/,'')],
       '▶  CLICK TO FLY');
   }else if(state==='pause'){
     panel('⏸ Paused',['Score '+Math.floor(score)+' · Level '+level],'Press P to resume');
-  }else if(state==='over'){
-    panel('💥 Flight over!',
-      ['Score: '+score,'Best: '+best+(score>=best&&score>0?'  🏆 NEW BEST!':''),
-       score>=520?'You passed 520 — the letters got through. 💌':'Tip: dash through kites, shoot storms (3 hits).'],
+  }else if(state==='over'||state==='delivered'){
+    const done=state==='delivered';
+    panel(done?'💌 Delivered! 520!':'💥 Flight over!',
+      [(done?'She got the letter. ':'')+'Rating: '+rating+'   ·   Score: '+score,
+       'Best: '+best+(score>=best&&score>0?'  🏆 NEW BEST!':'')+'   ·   Distance: '+Math.floor(distance)+' / '+GOAL+' m',
+       'Max combo ×'+maxCombo.toFixed(2).replace(/0+$/,'').replace(/\.$/,'')+' · Grazes '+grazes+' · ⭐ '+starsGot+' · Cleared '+kills,
+       done?'S = flawless + big combo. Fly it cleaner!':'Tip: dash through kites, shoot storms (3 hits).'],
       '↻  FLY AGAIN');
   }
 }
